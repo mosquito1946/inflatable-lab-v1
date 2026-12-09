@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#101b30"><title>Inflatable Lab 0.7</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#101b30"><title>Inflatable Lab 0.7.2</title><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b30;color:white;font-family:system-ui,Arial;touch-action:none}canvas{display:block}#ui{position:fixed;inset:0;pointer-events:none}button,input{font:inherit}button{cursor:pointer;color:white;background:#1c3657d9;border:1px solid #92c5ee77;border-radius:13px;padding:11px 13px;touch-action:manipulation;pointer-events:auto}button:active{background:#3d729d}#top{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;align-items:flex-start;justify-content:space-between;padding:10px;gap:8px}#info{background:#0c1c32c9;border-radius:12px;padding:9px 12px;font-size:12px;max-width:52vw}#info b{font-size:15px}#right{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:50vw}#bottom{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px}#joystick{width:126px;height:126px;border-radius:50%;background:#24456775;border:2px solid #ffffff44;position:relative;pointer-events:auto;touch-action:none}#nub{position:absolute;width:48px;height:48px;left:37px;top:37px;border-radius:50%;background:#a3d8f5aa;border:2px solid white}#actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap;justify-content:end;max-width:60vw}#actions button{min-width:68px;min-height:56px}#panel{position:absolute;top:62px;right:10px;width:min(320px,calc(100vw - 20px));max-height:calc(100dvh - 190px);overflow:auto;background:#0b2038ed;border:1px solid #86b4d066;border-radius:16px;padding:16px;pointer-events:auto;display:none;box-shadow:0 8px 30px #0008}#panel.open{display:block}#panel label{display:flex;justify-content:space-between;margin:13px 0 3px;font-size:13px}input[type=range]{width:100%;accent-color:#79d6ff;pointer-events:auto}#hint{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#0a1b31bb;padding:9px 14px;border-radius:12px;font-size:12px;text-align:center;max-width:90vw;pointer-events:none}#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:19px;color:#ffffffa0}#touchlook{position:absolute;left:45%;top:25%;right:0;bottom:155px;pointer-events:auto;touch-action:none}#err{position:absolute;top:50%;left:5%;right:5%;text-align:center;color:#ffd5d5;background:#321b22;padding:20px;display:none;pointer-events:auto}#footer{font-size:11px;opacity:.7;margin-top:14px} @media(pointer:fine){#joystick{opacity:.18}#touchlook{pointer-events:none}#actions{opacity:.85}}@media(max-height:490px){#joystick{width:90px;height:90px}#nub{left:21px;top:21px}#actions button{min-height:40px;padding:7px}#panel{max-height:calc(100dvh - 85px)}#hint{top:15%}}
 </style></head><body><div id="ui"><div id="top"><div id="info"><b>Inflatable Lab <span style="color:#9ee6ff">0.7.1</span></b><div id="readout">Pressure: 100% · Floor: firm</div><div id="fps">Prototype physics</div></div><div id="right"><button id="cam">POV: 1st</button><button id="blower">Blower: ON</button><button id="settings">⚙ Settings</button></div></div><div id="hint">PC: click to look · WASD move · Space jump · E/right-click squeeze · G/left-click grab · V camera · B blower<br>Phone: left joystick + drag right to look</div><div id="cross">·</div><div id="touchlook"></div><div id="bottom"><div id="joystick"><div id="nub"></div></div><div id="actions"><button id="crouch">Crouch</button><button id="squeeze">SQUEEZE</button><button id="grab">GRAB</button><button id="jump">JUMP</button><button id="reset">Reset</button></div></div><div id="panel"><b>Physics settings</b><div id="sliders"></div><label><span>Grip pull distance</span><span id="val-pull">50%</span></label><input id="pull" type="range" min="0" max="100" value="50"><button id="close" style="margin-top:12px">Close</button><div id="footer">Aim at a wall or pillar and hold GRAB (mobile), G or left mouse (PC). Move or look away to pull material; adjust Grip pull distance for additional pulling. Hold SQUEEZE or E/right mouse to compress. Fully inflated surfaces resist compression; low pressure allows deeper dents. Default gravity is Earth gravity (9.81 m/s²). Jump height targets 0.5 m normally, increasing to 1.0 m for consecutive well-timed rebounds. Gravity affects airborne acceleration; jump strength is independent of rebound. Grabbed material keeps its displaced shape at low pressure, and gradually returns as the blower reinflates it. This is a simplified pressure-and-spring model, not a full soft-body or cloth solver. No multiplayer or accounts in v0.7.</div></div><div id="err"></div></div><script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script><script>
 (()=>{'use strict';if(!window.THREE){document.getElementById('err').style.display='block';document.getElementById('err').textContent='Could not load the 3D engine. Connect to the internet and reopen this file.';return}
@@ -56,9 +56,11 @@ function grabEnd(e){e?.preventDefault();
   for(let i=0;i<rest.length;i+=3){
    const dx=rest[i]-g.local.x,dy=rest[i+1]-g.local.y,dz=rest[i+2]-g.local.z;
    const fall=Math.exp(-(dx*dx+dy*dy+dz*dz)/(.28+.3*(1-cfg.pressure/100)));
-   shape[i]+=g.target.x*fall*g.amount*retain;
-   shape[i+1]+=g.target.y*fall*g.amount*retain;
-   shape[i+2]+=g.target.z*fall*g.amount*retain;
+   // Store a bounded displacement, never accumulate unbounded stretching.
+   const maxOffset=.65;
+   shape[i]=Math.max(-maxOffset,Math.min(maxOffset,shape[i]+g.target.x*fall*g.amount*retain));
+   shape[i+1]=Math.max(-maxOffset,Math.min(maxOffset,shape[i+1]+g.target.y*fall*g.amount*retain));
+   shape[i+2]=Math.max(-maxOffset,Math.min(maxOffset,shape[i+2]+g.target.z*fall*g.amount*retain));
   }
  }
  grabbing=false;grabState=null;grabButton.textContent='GRAB';grabButton.style.background='';}
@@ -114,7 +116,9 @@ for(const mesh of squeezables){
  const attr=mesh.geometry.attributes.position,rest=u.rest,shape=u.setShape;
  // Air pressure restores the original cylinder/wall shape; without air,
  // material retains the displacement caused by the player's hands.
- const restoreRate=cfg.pressure>12?Math.pow((cfg.pressure-12)/88,2)*2.0:0;
+ // As pressure rises, remove stored offsets before the structure reaches full size.
+ // Deflated fabric keeps its position; reinflation progressively tensions it.
+ const restoreRate=cfg.pressure>2 ? 0.35+9*Math.pow(cfg.pressure/100,1.4) : 0;
  const recovery=Math.exp(-restoreRate*dt);
  if(recovery<1)for(let j=0;j<shape.length;j++)shape[j]*=recovery;
  const gr=grabState?.mesh===mesh?grabState:null;
@@ -124,7 +128,10 @@ for(const mesh of squeezables){
   for(let i=0;i<attr.count;i++){
    const j=i*3;let xx=rest[j]+shape[j],yy=rest[j+1]+shape[j+1],zz=rest[j+2]+shape[j+2];
    if(u.dent>.001&&center&&normal){const dx=xx-center.x,dy=yy-center.y,dz=zz-center.z;const fall=Math.exp(-(dx*dx+dy*dy+dz*dz)/.23);xx-=normal.x*amount*fall;yy-=normal.y*amount*fall;zz-=normal.z*amount*fall;}
-   if(gr){const dx=rest[j]-gr.local.x,dy=rest[j+1]-gr.local.y,dz=rest[j+2]-gr.local.z;const fall=Math.exp(-(dx*dx+dy*dy+dz*dz)/(.28+.3*(1-cfg.pressure/100)));xx+=gr.target.x*fall*gr.amount;yy+=gr.target.y*fall*gr.amount;zz+=gr.target.z*fall*gr.amount;}
+   if(gr){const dx=rest[j]-gr.local.x,dy=rest[j+1]-gr.local.y,dz=rest[j+2]-gr.local.z;const fall=Math.exp(-(dx*dx+dy*dy+dz*dz)/(.28+.3*(1-cfg.pressure/100)));const maxGrab=.65+.35*(1-cfg.pressure/100);
+    xx+=Math.max(-maxGrab,Math.min(maxGrab,gr.target.x*fall*gr.amount));
+    yy+=Math.max(-maxGrab,Math.min(maxGrab,gr.target.y*fall*gr.amount));
+    zz+=Math.max(-maxGrab,Math.min(maxGrab,gr.target.z*fall*gr.amount));}
    attr.setXYZ(i,xx,yy,zz);
   }
  }else{attr.array.set(u.rest);}
