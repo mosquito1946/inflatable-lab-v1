@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#101b30"><title>Inflatable Lab 1.0.4</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#101b30"><title>Inflatable Lab 1.0.5</title><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b30;color:white;font-family:system-ui,Arial;touch-action:none}canvas{display:block}#ui{position:fixed;inset:0;pointer-events:none}button,input{font:inherit}button{cursor:pointer;color:white;background:#1c3657d9;border:1px solid #92c5ee77;border-radius:13px;padding:11px 13px;touch-action:manipulation;pointer-events:auto}button:active{background:#3d729d}#top{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;align-items:flex-start;justify-content:space-between;padding:10px;gap:8px}#info{background:#0c1c32c9;border-radius:12px;padding:9px 12px;font-size:12px;max-width:52vw}#info b{font-size:15px}#right{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:50vw}#bottom{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px}#joystick{width:126px;height:126px;border-radius:50%;background:#24456775;border:2px solid #ffffff44;position:relative;pointer-events:auto;touch-action:none}#nub{position:absolute;width:48px;height:48px;left:37px;top:37px;border-radius:50%;background:#a3d8f5aa;border:2px solid white}#actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap;justify-content:end;max-width:60vw}#actions button{min-width:68px;min-height:56px}#panel{position:absolute;top:62px;right:10px;width:min(320px,calc(100vw - 20px));max-height:calc(100dvh - 190px);overflow:auto;background:#0b2038ed;border:1px solid #86b4d066;border-radius:16px;padding:16px;pointer-events:auto;display:none;box-shadow:0 8px 30px #0008}#panel.open{display:block}#panel label{display:flex;justify-content:space-between;margin:13px 0 3px;font-size:13px}input[type=range]{width:100%;accent-color:#79d6ff;pointer-events:auto}#hint{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#0a1b31bb;padding:9px 14px;border-radius:12px;font-size:12px;text-align:center;max-width:90vw;pointer-events:none}#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:19px;color:#ffffffa0}#touchlook{position:absolute;left:45%;top:25%;right:0;bottom:155px;pointer-events:auto;touch-action:none}#err{position:absolute;top:50%;left:5%;right:5%;text-align:center;color:#ffd5d5;background:#321b22;padding:20px;display:none;pointer-events:auto}#footer{font-size:11px;opacity:.7;margin-top:14px} @media(pointer:fine){#joystick{opacity:.18}#touchlook{pointer-events:none}#actions{opacity:.85}}@media(max-height:490px){#joystick{width:90px;height:90px}#nub{left:21px;top:21px}#actions button{min-height:40px;padding:7px}#panel{max-height:calc(100dvh - 85px)}#hint{top:15%}}
-</style></head><body><div id="ui"><div id="top"><div id="info"><b>Inflatable Lab <span style="color:#9ee6ff">1.0.4</span></b><div id="readout">Pressure: 100% · Floor: firm</div><div id="fps">Prototype physics</div></div><div id="right"><button id="cam">POV: 1st</button><button id="blower">Blower: ON</button><button id="settings">⚙ Settings</button></div></div><div id="hint">PC: click to look · WASD move · Space jump · E/right-click squeeze · G/left-click grab · V camera · B blower<br>Phone: left joystick + drag right to look</div><div id="cross">·</div><div id="touchlook"></div><div id="bottom"><div id="joystick"><div id="nub"></div></div><div id="actions"><button id="crouch">Crouch</button><button id="squeeze">SQUEEZE</button><button id="grab">GRAB</button><button id="jump">JUMP</button><button id="reset">Reset</button></div></div><div id="panel"><b>Physics settings</b><div id="sliders"></div><label><span>Grip pull distance</span><span id="val-pull">50%</span></label><input id="pull" type="range" min="0" max="100" value="50"><button id="close" style="margin-top:12px">Close</button><div id="footer">Aim at a wall or pillar and hold GRAB (mobile), G or left mouse (PC). Move or look away to pull material; adjust Grip pull distance for additional pulling. Hold SQUEEZE or E/right mouse to compress. Fully inflated surfaces resist compression; low pressure allows deeper dents. Default gravity is Earth gravity (9.81 m/s²). Jump height targets 0.5 m normally, increasing to 1.0 m for consecutive well-timed rebounds. Gravity affects airborne acceleration; jump strength is independent of rebound. Grabbed material keeps its displaced shape at low pressure, and gradually returns as the blower reinflates it. Version 1.0.4 seats walls and pillars on the upper bed skin, with perimeter webs joining bed to wall bases. Version 0.9.6 adds pressure-bowed box walls, larger round pillars, shortened wall spans, and sewn connecting webs. Version 0.9.3 doubles the inflated bed depth and keeps the avatar grounded through 75% pressure. Pressure target and Grounded / Suspended / Airborne status remain available. Version 0.9 adds load-dependent inflation: light chambers lift before the character-weighted floor. The floor directly beneath the player rises last as pressure builds. This is a lightweight vertex-based approximation, not a full cloth solver. No multiplayer or accounts in v0.7.</div></div><div id="err"></div></div><script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script><script>
+</style></head><body><div id="ui"><div id="top"><div id="info"><b>Inflatable Lab <span style="color:#9ee6ff">1.0.5</span></b><div id="readout">Pressure: 100% · Floor: firm</div><div id="fps">Prototype physics</div></div><div id="right"><button id="cam">POV: 1st</button><button id="blower">Blower: ON</button><button id="settings">⚙ Settings</button></div></div><div id="hint">PC: click to look · WASD move · Space jump · E/right-click squeeze · G/left-click grab · V camera · B blower<br>Phone: left joystick + drag right to look</div><div id="cross">·</div><div id="touchlook"></div><div id="bottom"><div id="joystick"><div id="nub"></div></div><div id="actions"><button id="crouch">Crouch</button><button id="squeeze">SQUEEZE</button><button id="grab">GRAB</button><button id="jump">JUMP</button><button id="reset">Reset</button></div></div><div id="panel"><b>Physics settings</b><div id="sliders"></div><label><span>Grip pull distance</span><span id="val-pull">50%</span></label><input id="pull" type="range" min="0" max="100" value="50"><button id="close" style="margin-top:12px">Close</button><div id="footer">Aim at a wall or pillar and hold GRAB (mobile), G or left mouse (PC). Move or look away to pull material; adjust Grip pull distance for additional pulling. Hold SQUEEZE or E/right mouse to compress. Fully inflated surfaces resist compression; low pressure allows deeper dents. Default gravity is Earth gravity (9.81 m/s²). Jump height targets 0.5 m normally, increasing to 1.0 m for consecutive well-timed rebounds. Gravity affects airborne acceleration; jump strength is independent of rebound. Grabbed material keeps its displaced shape at low pressure, and gradually returns as the blower reinflates it. Version 1.0.5 seats walls and pillars on the upper bed skin, with perimeter webs joining bed to wall bases. Version 0.9.6 adds pressure-bowed box walls, larger round pillars, shortened wall spans, and sewn connecting webs. Version 0.9.3 doubles the inflated bed depth and keeps the avatar grounded through 75% pressure. Pressure target and Grounded / Suspended / Airborne status remain available. Version 0.9 adds load-dependent inflation: light chambers lift before the character-weighted floor. The floor directly beneath the player rises last as pressure builds. This is a lightweight vertex-based approximation, not a full cloth solver. No multiplayer or accounts in v0.7.</div></div><div id="err"></div></div><script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script><script>
 window.addEventListener('error',e=>{const el=document.getElementById('err');if(el){el.style.display='block';el.textContent='Simulation error: '+e.message+' (line '+e.lineno+')';}});(()=>{'use strict';if(!window.THREE){document.getElementById('err').style.display='block';document.getElementById('err').textContent='Could not load the 3D engine. Connect to the internet and reopen this file.';return}
 const T=THREE,scene=new T.Scene();scene.background=new T.Color(0x9fd6f5);scene.fog=new T.Fog(0x9fd6f5,22,65);const camera=new T.PerspectiveCamera(75,innerWidth/innerHeight,.06,130);const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;document.body.insertBefore(renderer.domElement,document.getElementById('ui'));scene.add(new T.HemisphereLight(0xffffff,0x668299,2.0));const sun=new T.DirectionalLight(0xffffff,2.0);sun.position.set(-5,12,8);scene.add(sun);
 const mat=(c,rough=.5)=>new T.MeshStandardMaterial({color:c,roughness:rough,metalness:.02,side:T.DoubleSide});const pink=mat(0xf04b82),blue=mat(0x278de0),yellow=mat(0xffd34e),purple=mat(0x8250db),groundmat=mat(0x77b784),floorMat=new T.MeshStandardMaterial({color:0xffba32,roughness:.43,side:T.DoubleSide,vertexColors:true});let plane=new T.Mesh(new T.PlaneGeometry(160,160),groundmat);plane.rotation.x=-Math.PI/2;plane.position.y=-.27;scene.add(plane);const gridN=34,side=12.6,geo=new T.PlaneGeometry(side,side,gridN,gridN);geo.rotateX(-Math.PI/2);const verts=geo.attributes.position;const colors=[];for(let i=0;i<verts.count;i++){const x=verts.getX(i),z=verts.getZ(i);let c=new T.Color((Math.floor((x+6)/2)+Math.floor((z+6)/2))%2?0xffc845:0xfba927);colors.push(c.r,c.g,c.b)}geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));const floor=new T.Mesh(geo,floorMat);scene.add(floor);
@@ -35,8 +35,8 @@ function updateBedShell(){
   mesh.geometry.attributes.position.needsUpdate=true;
  }
 }
-function box(w,h,d,m,x,y,z){let o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);scene.add(o);return o}
-const walls=[];for(const z of [-6.25,6.25])walls.push(box(9.0,2.5,.70,z<0?pink:blue,0,1.25,z*.88));for(const x of [-6.25,6.25])walls.push(box(.70,2.5,9.0,x<0?purple:pink,x*.88,1.25,0));const pillars=[];for(const x of [-5.9,5.9])for(const z of [-5.9,5.9]){const p=new T.Mesh(new T.CylinderGeometry(.72,.76,3.5,24),x*z>0?yellow:blue);p.position.set(x*.91,1.75,z*.91);scene.add(p);pillars.push(p)}// Subdivided meshes allow local dents without moving the entire structure.
+function box(w,h,d,m,x,y,z){let o=new T.Mesh(new T.BoxGeometry(w,h,d,24,12,6),m);o.position.set(x,y,z);scene.add(o);return o}
+const walls=[];for(const z of [-6.25,6.25])walls.push(box(9.0,2.5,.70,z<0?pink:blue,0,1.25,z*.88));for(const x of [-6.25,6.25])walls.push(box(.70,2.5,9.0,x<0?purple:pink,x*.88,1.25,0));const pillars=[];for(const x of [-5.9,5.9])for(const z of [-5.9,5.9]){const p=new T.Mesh(new T.CylinderGeometry(.72,.76,3.5,32,18),x*z>0?yellow:blue);p.position.set(x*.91,1.75,z*.91);scene.add(p);pillars.push(p)}// Subdivided meshes allow local dents without moving the entire structure.
 const squeezables=[...walls,...pillars];
 
 const stitchMat=new T.MeshStandardMaterial({color:0xe7a83a,roughness:.78,side:T.DoubleSide});
@@ -278,22 +278,43 @@ function integrateWobble(w,dt,stiff,damp,driveX,driveZ){
 // Horizontal character collision against the moving wall, pillar and sewn-web
 // footprint. The contact radius represents the avatar's body rather than a point.
 const avatarRadius=.30;
-function resolveCastleCollision(x,z){
+let wallBounceVX=0,wallBounceVZ=0,contactFlash=0;
+const wallBounceState=new WeakMap();
+function impactInflatable(mesh,nx,nz,speed,pressure){
+ const strength=Math.min(1.6,Math.max(0,speed))*(.15+.85*pressure);
+ const w=mesh.userData.wobble;
+ if(w){w.vx+=nx*strength*.11;w.vz+=nz*strength*.11;}
+ pressureImpulse=Math.min(.30,pressureImpulse+strength*.002);
+}
+
+function resolveCastleCollision(x,z,dxMove=0,dzMove=0,dt=.016){
  const playerBottom=footY, playerTop=footY+(crouch?1.0:1.65);
  const pressure=Math.max(0,cfg.pressure/100);
  const collidable=(obj,halfHeight)=> {
   const mid=obj.position.y,extent=halfHeight*obj.scale.y;
   return playerTop>mid-extent+.04 && playerBottom<mid+extent-.04;
  };
- function pushCircle(cx,cz,r){
+ function pushCircle(cx,cz,r,mesh=null){
   let dx=x-cx,dz=z-cz,dist=Math.hypot(dx,dz),min=r+avatarRadius;
   if(dist<min){if(dist<.00001){dx=1;dz=0;dist=1}
-   x+=dx/dist*(min-dist);z+=dz/dist*(min-dist);}
+   const nx=dx/dist,nz=dz/dist;
+   const into=Math.max(0,-(dxMove*nx+dzMove*nz)/Math.max(.001,dt));
+   if(into>.08 && mesh){
+    const prev=wallBounceState.get(mesh)||-100;
+    if(time-prev>.12){
+     const p=cfg.pressure/100;
+     const rebound=Math.min(.32,into*(.08+.14*p));
+     wallBounceVX+=nx*rebound;wallBounceVZ+=nz*rebound;
+     impactInflatable(mesh,-nx,-nz,into,p);
+     wallBounceState.set(mesh,time);
+    }
+   }
+   x+=nx*(min-dist);z+=nz*(min-dist);}
  }
- function pushSegment(ax,az,bx,bz,r){
+ function pushSegment(ax,az,bx,bz,r,mesh=null){
   const dx=bx-ax,dz=bz-az;
   const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));
-  pushCircle(ax+t*dx,az+t*dz,r);
+  pushCircle(ax+t*dx,az+t*dz,r,mesh);
  }
  // Iterate to resolve contacts near corners where wall, web and pillar meet.
  for(let iteration=0;iteration<3;iteration++){
@@ -307,12 +328,12 @@ function resolveCastleCollision(x,z){
    const b=horizontal?new T.Vector3(length,0,0):new T.Vector3(0,0,length);
    w.updateMatrixWorld(true);
    a.applyMatrix4(w.matrixWorld);b.applyMatrix4(w.matrixWorld);
-   pushSegment(a.x,a.z,b.x,b.z,Math.max(.035,thickness));
+   pushSegment(a.x,a.z,b.x,b.z,Math.max(.035,thickness),w);
   }
   for(const pillar of pillars){
    if(!collidable(pillar,1.75))continue;
    pushCircle(pillar.position.x,pillar.position.z,
-    Math.max(.06,.74*pillar.scale.x));
+    Math.max(.06,.74*pillar.scale.x),pillar);
   }
   // The connecting webs bridge each shortened wall to its corner pillars.
   // They are collision surfaces even though they are unpressurised.
@@ -320,10 +341,10 @@ function resolveCastleCollision(x,z){
    const pillar=pillars[i*2+j],cx=pillar.position.x,cz=pillar.position.z;
    const horizontal=walls[j],vertical=walls[2+i];
    if(collidable(horizontal,1.25)||collidable(pillar,1.75)){
-    pushSegment(i===0?-4.5:4.5,horizontal.position.z,cx,cz,.065);
+    pushSegment(i===0?-4.5:4.5,horizontal.position.z,cx,cz,.065,horizontal);
    }
    if(collidable(vertical,1.25)||collidable(pillar,1.75)){
-    pushSegment(vertical.position.x,j===0?-4.5:4.5,cx,cz,.065);
+    pushSegment(vertical.position.x,j===0?-4.5:4.5,cx,cz,.065,vertical);
    }
   }
  }
@@ -343,9 +364,14 @@ const travelX=px-oldX,travelZ=pz-oldZ;
 px=oldX;pz=oldZ;
 const collisionSteps=Math.max(1,Math.ceil(Math.hypot(travelX,travelZ)/.13));
 for(let k=0;k<collisionSteps;k++){
- const hit=resolveCastleCollision(px+travelX/collisionSteps,pz+travelZ/collisionSteps);
+ const hit=resolveCastleCollision(px+travelX/collisionSteps,pz+travelZ/collisionSteps,
+ travelX/collisionSteps,travelZ/collisionSteps,dt/collisionSteps);
  px=hit.x;pz=hit.z;
 }
+// A short, pressure-dependent pushback when the avatar contacts a wall.
+const bounceDecay=Math.exp(-dt*11);
+px+=wallBounceVX*dt;pz+=wallBounceVZ*dt;
+wallBounceVX*=bounceDecay;wallBounceVZ*=bounceDecay;
 // A damped spring stores landing energy over time instead of immediately reflecting velocity.
 const press=cfg.pressure/100;
 // Air pressure, not rubber-like vinyl elasticity, supplies the rebound.
