@@ -1,0 +1,724 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#101b30"><title>Inflatable Lab 1.1.11</title><style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b30;color:white;font-family:system-ui,Arial;touch-action:none}canvas{display:block}#ui{position:fixed;inset:0;pointer-events:none}button,input{font:inherit}button{cursor:pointer;color:white;background:#1c3657d9;border:1px solid #92c5ee77;border-radius:13px;padding:11px 13px;touch-action:manipulation;pointer-events:auto}button:active{background:#3d729d}#top{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;align-items:flex-start;justify-content:space-between;padding:10px;gap:8px}#info{background:#0c1c32c9;border-radius:12px;padding:9px 12px;font-size:12px;max-width:52vw}#info b{font-size:15px}#right{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:50vw}#bottom{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px}#joystick{width:126px;height:126px;border-radius:50%;background:#24456775;border:2px solid #ffffff44;position:relative;pointer-events:auto;touch-action:none}#nub{position:absolute;width:48px;height:48px;left:37px;top:37px;border-radius:50%;background:#a3d8f5aa;border:2px solid white}#actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap;justify-content:end;max-width:60vw}#actions button{min-width:68px;min-height:56px}#panel{position:absolute;top:62px;right:10px;width:min(320px,calc(100vw - 20px));max-height:calc(100dvh - 190px);overflow:auto;background:#0b2038ed;border:1px solid #86b4d066;border-radius:16px;padding:16px;pointer-events:auto;display:none;box-shadow:0 8px 30px #0008}#panel.open{display:block}#panel label{display:flex;justify-content:space-between;margin:13px 0 3px;font-size:13px}input[type=range]{width:100%;accent-color:#79d6ff;pointer-events:auto}#hint{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#0a1b31bb;padding:9px 14px;border-radius:12px;font-size:12px;text-align:center;max-width:90vw;pointer-events:none}#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:19px;color:#ffffffa0}#touchlook{position:absolute;left:45%;top:25%;right:0;bottom:155px;pointer-events:auto;touch-action:none}#err{position:absolute;top:50%;left:5%;right:5%;text-align:center;color:#ffd5d5;background:#321b22;padding:20px;display:none;pointer-events:auto}#footer{font-size:11px;opacity:.7;margin-top:14px} @media(pointer:fine){#joystick{opacity:.18}#touchlook{pointer-events:none}#actions{opacity:.85}}@media(max-height:490px){#joystick{width:90px;height:90px}#nub{left:21px;top:21px}#actions button{min-height:40px;padding:7px}#panel{max-height:calc(100dvh - 85px)}#hint{top:15%}}
+</style></head><body><div id="ui"><div id="top"><div id="info"><b>Inflatable Lab <span style="color:#9ee6ff">1.1.11</span></b><div id="readout">Pressure: 100% · Floor: firm</div><div id="fps">Prototype physics</div></div><div id="right"><button id="cam">POV: 1st</button><button id="blower">Blower: ON</button><button id="settings">⚙ Settings</button></div></div><div id="hint">PC: click to look · WASD move · Space jump · E/right-click squeeze · G/left-click grab · V camera · B blower<br>Phone: left joystick + drag right to look</div><div id="cross">·</div><div id="touchlook"></div><div id="bottom"><div id="joystick"><div id="nub"></div></div><div id="actions"><button id="crouch">Crouch</button><button id="squeeze">SQUEEZE</button><button id="grab">GRAB</button><button id="jump">JUMP</button><button id="other">Other jumper</button><button id="damage">Tear baffle</button><button id="reset">Reset</button></div></div><div id="panel"><b>Physics settings</b><div id="sliders"></div><label><span>Grip pull distance</span><span id="val-pull">50%</span></label><input id="pull" type="range" min="0" max="100" value="50"><button id="close" style="margin-top:12px">Close</button><div id="footer">Aim at a wall or pillar and hold GRAB (mobile), G or left mouse (PC). Move or look away to pull material; adjust Grip pull distance for additional pulling. Hold SQUEEZE or E/right mouse to compress. Fully inflated surfaces resist compression; low pressure allows deeper dents. Gravity at 100% is Earth gravity (9.81 m/s²); the default is 100%. Jump height targets 0.5 m normally, increasing to 1.0 m for consecutive well-timed rebounds. Gravity affects airborne acceleration; jump strength is independent of rebound. Grabbed material keeps its displaced shape at low pressure, and gradually returns as the blower reinflates it. Version 1.1.5 seats walls and pillars on the upper bed skin, with perimeter webs joining bed to wall bases. Version 0.9.6 adds pressure-bowed box walls, larger round pillars, shortened wall spans, and sewn connecting webs. Version 0.9.3 doubles the inflated bed depth and keeps the avatar grounded through 75% pressure. Pressure target and Grounded / Suspended / Airborne status remain available. Version 0.9 adds load-dependent inflation: light chambers lift before the character-weighted floor. The floor directly beneath the player rises last as pressure builds. This is a lightweight vertex-based approximation, not a full cloth solver. 1.1.5 adds a baffle-shaped bed, mirrored lower skin, a remote impact test, and a local seam-failure demonstration. The other jumper button applies an impact without simulating a second independent character. The wall and pillar bottom hems now follow the same upper bed skin as their sewn attachments; the bed perimeter follows wall movement without a separate delayed spring. No multiplayer or accounts.</div></div><div id="err"></div></div><script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script><script>
+window.addEventListener('error',e=>{const el=document.getElementById('err');if(el){el.style.display='block';el.textContent='Simulation error: '+e.message+' (line '+e.lineno+')';}});(()=>{'use strict';if(!window.THREE){document.getElementById('err').style.display='block';document.getElementById('err').textContent='Could not load the 3D engine. Connect to the internet and reopen this file.';return}
+const T=THREE,scene=new T.Scene();scene.background=new T.Color(0x9fd6f5);scene.fog=new T.Fog(0x9fd6f5,22,65);const camera=new T.PerspectiveCamera(75,innerWidth/innerHeight,.06,130);const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;document.body.insertBefore(renderer.domElement,document.getElementById('ui'));scene.add(new T.HemisphereLight(0xffffff,0x668299,2.0));const sun=new T.DirectionalLight(0xffffff,2.0);sun.position.set(-5,12,8);scene.add(sun);
+const mat=(c,rough=.5)=>new T.MeshStandardMaterial({color:c,roughness:rough,metalness:.02,side:T.DoubleSide});const pink=mat(0xf04b82),blue=mat(0x278de0),yellow=mat(0xffd34e),purple=mat(0x8250db),groundmat=mat(0x77b784),floorMat=new T.MeshStandardMaterial({color:0x2d91e0,roughness:.43,side:T.DoubleSide,vertexColors:true});let plane=new T.Mesh(new T.PlaneGeometry(160,160),groundmat);plane.rotation.x=-Math.PI/2;plane.position.y=-.27;scene.add(plane);const gridN=84,side=12.6,geo=new T.PlaneGeometry(side,side,gridN,gridN);geo.rotateX(-Math.PI/2);const verts=geo.attributes.position;const colors=[];for(let i=0;i<verts.count;i++){const x=verts.getX(i),z=verts.getZ(i);let c=new T.Color(0xffffff);colors.push(c.r,c.g,c.b)}geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));const floor=new T.Mesh(geo,floorMat);scene.add(floor);
+// Closed bed shell: fixed underside plus lightweight perimeter strips.
+// The top edge follows the existing bed mesh without recalculating normals.
+const bedBottomY=-.225;
+const bedBottom=new T.Mesh(new T.PlaneGeometry(side,side,gridN,gridN),mat(0x2066a4,.65));
+bedBottom.geometry.rotateX(-Math.PI/2);
+bedBottom.position.y=0;
+scene.add(bedBottom);
+// Perimeter chamber is a continuous, unconstrained side skin.
+ // Unlike the upper/lower bed skins, it has no internal baffle seam valleys.
+const bedSkirts=[];
+for(let edge=0;edge<4;edge++){
+ const n=56,vertical=12;
+ const positions=new Float32Array((n+1)*(vertical+1)*3),indices=[];
+ for(let j=0;j<n;j++)for(let v=0;v<vertical;v++){
+  const a=j*(vertical+1)+v,b=(j+1)*(vertical+1)+v;
+  indices.push(a,b,a+1,b,b+1,a+1);
+ }
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.BufferAttribute(positions,3));
+ geometry.setIndex(indices);
+ const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color:0x2d91e0,roughness:.53,side:T.DoubleSide}));
+ mesh.frustumCulled=false;scene.add(mesh);
+ bedSkirts.push({edge,n,vertical,positions,mesh});
+}
+function updateBedShell(){
+ const lower=bedBottom.geometry.attributes.position;
+ for(let i=0;i<lower.count;i++){
+  const x=lower.getX(i),z=lower.getZ(i);
+  const bow=baffleBow(x,z);
+  lower.setY(i,Math.max(-.25,bedBottomY-bow*.70));
+ }
+ lower.needsUpdate=true;bedBottom.geometry.computeVertexNormals();
+ const inflation=Math.max(0,Math.min(1,cfg.pressure/100));
+ for(const {edge,n,vertical,positions,mesh} of bedSkirts){
+  for(let j=0;j<=n;j++){
+   const t=-side/2+side*j/n;
+   const x=edge<2?t:(edge===2?-side/2:side/2);
+   const z=edge<2?(edge===0?-side/2:side/2):t;
+   // Top seam follows the upper skin, bottom seam follows the lower.
+   const top=surface(x,z);
+   const bottom=Math.max(-.25,bedBottomY-baffleBow(x,z)*.70);
+   const height=Math.max(.04,top-bottom);
+   // Full curved drum side: outward bow is strongest halfway down.
+   // Deliberately independent of the internal longitudinal baffle spacing.
+   const outward=(.08+.33*inflation)*Math.min(1,height/1.25);
+   for(let v=0;v<=vertical;v++){
+    const f=v/vertical;
+    const bow=outward*Math.sin(Math.PI*f);
+    const k=(j*(vertical+1)+v)*3;
+    positions[k]=x+(edge===2?-bow:edge===3?bow:0);
+    positions[k+1]=top*(1-f)+bottom*f;
+    positions[k+2]=z+(edge===0?-bow:edge===1?bow:0);
+   }
+  }
+  mesh.geometry.attributes.position.needsUpdate=true;
+  mesh.geometry.computeVertexNormals();
+ }
+}
+function box(w,h,d,m,x,y,z){let o=new T.Mesh(new T.BoxGeometry(w,h,d,24,12,6),m);o.position.set(x,y,z);scene.add(o);return o}
+const walls=[];for(const z of [-6.25,6.25])walls.push(box(9.0,2.9,.70,z<0?pink:blue,0,1.45,z*.88));for(const x of [-6.25,6.25])walls.push(box(.70,2.9,9.0,x<0?purple:pink,x*.88,1.45,0));const pillars=[];for(const x of [-5.9,5.9])for(const z of [-5.9,5.9]){const p=new T.Mesh(new T.CylinderGeometry(.72,.76,4.1,32,22),x*z>0?yellow:blue);p.position.set(x*.91,2.05,z*.91);scene.add(p);pillars.push(p)}// Subdivided meshes allow local dents without moving the entire structure.
+// Entrance faces away from the blower: omit the -X side wall.
+const wallAnchors=walls.map(o=>({x:o.position.x,z:o.position.z}));
+const pillarAnchors=pillars.map(o=>({x:o.position.x,z:o.position.z}));
+const entranceWall=walls[2];entranceWall.visible=false;
+const squeezables=[...walls.filter(w=>w!==entranceWall),...pillars];
+// Round inflatable entrance header, stitched to both moving pillar tops.
+const headerLength=10.74,headerRadius=.49;
+const frontHeader=new T.Mesh(new T.CylinderGeometry(headerRadius,headerRadius,headerLength,20,36,true),pink);
+frontHeader.geometry.rotateX(Math.PI/2);
+frontHeader.material.side=T.DoubleSide;
+frontHeader.frustumCulled=false;scene.add(frontHeader);
+const headerRest=new Float32Array(frontHeader.geometry.attributes.position.array);
+function updateFrontHeader(pressure){
+ const left=pillars[0],right=pillars[1];
+ left.updateMatrixWorld(true);right.updateMatrixWorld(true);
+ // Sample the actual deformed pillar centreline near the top, not a rigid tip.
+ function tip(o){
+  const pos=o.geometry.attributes.position;
+  let x=0,z=0,n=0,highest=-Infinity;
+  for(let i=0;i<pos.count;i++)highest=Math.max(highest,pos.getY(i));
+  for(let i=0;i<pos.count;i++)if(pos.getY(i)>highest-.12){x+=pos.getX(i);z+=pos.getZ(i);n++;}
+  return o.localToWorld(new T.Vector3(x/Math.max(1,n),highest-.10,z/Math.max(1,n)));
+ }
+ const a=tip(left),b=tip(right);
+ const lift=Math.max(0,Math.min(1,pressure));
+ const attr=frontHeader.geometry.attributes.position;
+ const middle=a.clone().add(b).multiplyScalar(.5);
+ frontHeader.position.copy(middle);
+ const span=b.clone().sub(a);
+ const length=span.length();
+ const sag=(1-lift)*.68;
+ for(let i=0;i<attr.count;i++){
+  const j=i*3,rx=headerRest[j],ry=headerRest[j+1],rz=headerRest[j+2];
+  const u=Math.max(0,Math.min(1,rz/headerLength+.5));
+  const center=a.clone().lerp(b,u).sub(middle);
+  const radial=(.12+.88*Math.pow(lift,.6));
+  // Ring cross-section stays circular; the tube bows and sags between tips.
+  const curve=Math.sin(Math.PI*u);
+  attr.setXYZ(i,center.x+rx*radial-(1-lift)*.22*curve,
+    center.y+ry*radial-sag*curve,center.z);
+ }
+ attr.needsUpdate=true;frontHeader.geometry.computeVertexNormals();
+}
+const stitchMat=new T.MeshStandardMaterial({color:0xe7a83a,roughness:.78,side:T.DoubleSide});
+const cornerStitchMat=new T.MeshStandardMaterial({color:0x348ac5,roughness:.78,side:T.DoubleSide});
+const stitches=[];
+function stitchStrip(count,material){
+ const positions=new Float32Array((count+1)*2*3);
+ const indices=[];
+ for(let j=0;j<count;j++){const a=j*2,b=a+2;indices.push(a,a+1,b,a+1,b+1,b);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(positions,3));
+ g.setIndex(indices);const m=new T.Mesh(g,material);m.frustumCulled=false;scene.add(m);
+ const obj={mesh:m,positions,count};stitches.push(obj);return obj;
+}
+const bedStitches=Array.from({length:4},()=>stitchStrip(32,stitchMat));
+const pillarStitches=Array.from({length:8},()=>stitchStrip(9,cornerStitchMat));
+const stitchPoint=new T.Vector3();
+function stitchWorld(mesh,x,y,z){mesh.updateMatrixWorld(true);return stitchPoint.set(x,y,z).applyMatrix4(mesh.matrixWorld).clone();}
+function stitchVertex(strip,i,a,b){
+ const k=i*6,arr=strip.positions;
+ arr[k]=a.x;arr[k+1]=a.y;arr[k+2]=a.z;
+ arr[k+3]=b.x;arr[k+4]=b.y;arr[k+5]=b.z;
+}
+function finishStitch(strip){
+ strip.mesh.geometry.attributes.position.needsUpdate=true;
+ strip.mesh.geometry.computeVertexNormals();
+}
+function updateStitching(){
+ // The floor has a fixed perimeter at +/-6; the inner wall skin
+ // is at 6.25 minus half the wall thickness.
+ for(let w=0;w<4;w++){
+  const strip=bedStitches[w],wall=walls[w];
+  if(w===2){strip.mesh.visible=false;continue;}
+  for(let j=0;j<=strip.count;j++){
+   const t=-6+12*j/strip.count;
+   const x=w<2?t:(w===2?-5.45:5.45),z=w<2?(w===0?-5.45:5.45):t;
+   const a=new T.Vector3(x,surface(x,z)-.012,z);
+   const b=w<2?stitchWorld(wall,t,-1.20,w===0?.34:-.34):
+     stitchWorld(wall,w===2?.34:-.34,-1.20,t);
+   // Perimeter-sewn unpressurised web; slight slack is visible at low pressure.
+   b.y-=.12*(1-Math.min(1,cfg.pressure/100));
+   stitchVertex(strip,j,a,b);
+  }
+  finishStitch(strip);
+ }
+ // Eight seams: two wall ends connect to each of four corner pillars.
+ let n=0;
+ for(let ix=0;ix<2;ix++)for(let iz=0;iz<2;iz++){
+  const x=ix===0?-5.369:5.369,z=iz===0?-5.369:5.369;
+  const pillar=pillars[ix*2+iz];
+  const wallZ=walls[iz],wallX=walls[2+ix];
+  for(const [wall,isAlongX] of [[wallZ,true],[wallX,false]]){
+   const strip=pillarStitches[n++];
+   if(wall===entranceWall){strip.mesh.visible=false;continue;}
+   for(let j=0;j<=strip.count;j++){
+    const v=j/strip.count;
+    const wallY=-1.45+2.9*v,pillarY=-2.05+4.1*v;
+    const a=isAlongX?stitchWorld(wall,ix===0?-4.5:4.5,wallY,z<0?.34:-.34):
+      stitchWorld(wall,x<0?.34:-.34,wallY,iz===0?-4.5:4.5);
+    const b=stitchWorld(pillar,(isAlongX?(x<0?-.63:.63):0),pillarY,
+      isAlongX?0:(z<0?-.63:.63));
+    stitchVertex(strip,j,a,b);
+   }
+   finishStitch(strip);
+  }
+ }
+}
+
+for(const [i,m] of squeezables.entries()){m.userData.fill=1;m.userData.fillDelay=i<3?i*.12:.5+(i-3)*.12;}
+entranceWall.userData.fill=0;entranceWall.userData.fillDelay=0;
+for(const mesh of squeezables){
+ const old=mesh.geometry; const g=mesh.geometry=mesh.geometry.type==='BoxGeometry'?new T.BoxGeometry(old.parameters.width,old.parameters.height,old.parameters.depth,12,9,12):new T.CylinderGeometry(.72,.76,3.5,24,18);
+ old.dispose();
+ // Sewn box-section panels: their edges stay fixed while pressure bows
+ // the broad fabric faces outwards. No overall balloon-like growth.
+ if(walls.includes(mesh)){
+  const a=g.attributes.position,dim=g.parameters;
+  for(let i=0;i<a.count;i++){
+   let x=a.getX(i),y=a.getY(i),z=a.getZ(i);
+   const nx=Math.abs(x)/(dim.width/2),ny=Math.abs(y)/(dim.height/2),nz=Math.abs(z)/(dim.depth/2);
+   const fx=Math.pow(Math.max(0,1-nx*nx),1.2),fy=Math.pow(Math.max(0,1-ny*ny),1.2),fz=Math.pow(Math.max(0,1-nz*nz),1.2);
+   if(nz>.98 && dim.width>dim.depth)z+=Math.sign(z)*.12*fx*fy;
+   if(nx>.98 && dim.depth>dim.width)x+=Math.sign(x)*.12*fz*fy;
+   if(ny>.98)y+=Math.sign(y)*.045*(dim.width>dim.depth?fx*fz:fz*fx);
+   a.setXYZ(i,x,y,z);
+  }
+  a.needsUpdate=true;g.computeVertexNormals();
+ }
+ mesh.userData.rest=new Float32Array(g.attributes.position.array);mesh.userData.dent=0;mesh.userData.contact=null;mesh.userData.setShape=new Float32Array(g.attributes.position.array.length);mesh.userData.fabricVelocity=new Float32Array(g.attributes.position.array.length);mesh.userData.fabricOffset=new Float32Array(g.attributes.position.array.length);mesh.userData.fabricPhase=squeezables.indexOf(mesh)*1.73;
+}
+// Remote continuous-air blower, connected by a flexible unpressurised vinyl sleeve.
+const blower=box(1.4,.85,1.2,mat(0x293c58),10.8,.4,0);
+const blowerVent=new T.Mesh(new T.CylinderGeometry(.31,.31,.045,24),mat(0x101b2b));blowerVent.rotation.z=Math.PI/2;blowerVent.position.set(10.06,.43,0);scene.add(blowerVent);
+const blowerRing=new T.Mesh(new T.TorusGeometry(.32,.055,8,24),mat(0x8195a4));blowerRing.rotation.y=Math.PI/2;blowerRing.position.set(10.03,.43,0);scene.add(blowerRing);
+const tubeMat=new T.MeshStandardMaterial({color:0x8860c8,roughness:.86,side:T.DoubleSide});
+const tubeSegments=36,tubeSides=14;
+const tubeGeometry=new T.BufferGeometry();
+const tubePositions=new Float32Array((tubeSegments+1)*(tubeSides+1)*3);
+const tubeIndices=[];
+for(let i=0;i<tubeSegments;i++)for(let j=0;j<tubeSides;j++){
+ const a=i*(tubeSides+1)+j,b=a+tubeSides+1;
+ tubeIndices.push(a,b,a+1,b,b+1,a+1);
+}
+tubeGeometry.setAttribute('position',new T.BufferAttribute(tubePositions,3));tubeGeometry.setIndex(tubeIndices);
+const blowerTube=new T.Mesh(tubeGeometry,tubeMat);blowerTube.frustumCulled=false;scene.add(blowerTube);
+const tubeBands=[];
+for(let k=0;k<4;k++){const band=new T.Mesh(new T.TorusGeometry(.35,.027,6,18),mat(0x67439c));band.rotation.y=Math.PI/2;scene.add(band);tubeBands.push(band)}
+function updateBlowerTube(t){
+ // Flexible sleeve remains attached to the moving side of the bed. Its radius
+ // varies with pressure, but its length stays fixed: no balloon-like stretching.
+ const p=Math.max(0,Math.min(1,cfg.pressure/100));
+ const startY=Math.max(bedBottomY+.08,Math.min(surface(6.12,0)-.04,bedBottomY+.43));
+ const points=[new T.Vector3(6.05,startY,0),new T.Vector3(7.05,.18,0),new T.Vector3(8.0,.10,0),new T.Vector3(8.95,.22,0),new T.Vector3(10.06,.43,0)];
+ const curve=new T.CatmullRomCurve3(points);
+ const radius=.23+.10*Math.sqrt(p);
+ const axis=new T.Vector3(0,0,1),tan=new T.Vector3(),side=new T.Vector3(),up=new T.Vector3();
+ for(let i=0;i<=tubeSegments;i++){
+  const u=i/tubeSegments,pt=curve.getPoint(u);curve.getTangent(u,tan).normalize();
+  side.crossVectors(tan,axis).normalize();up.crossVectors(tan,side).normalize();
+  for(let j=0;j<=tubeSides;j++){
+   const a=j/tubeSides*Math.PI*2;
+   const r=radius*(1+.035*Math.sin(u*28+t*1.7))*(1-.10*(1-p)*Math.sin(u*39+1.2));
+   const v=pt.clone().addScaledVector(side,Math.cos(a)*r).addScaledVector(up,Math.sin(a)*r*(.20+.80*p));
+   const k=(i*(tubeSides+1)+j)*3;tubePositions[k]=v.x;tubePositions[k+1]=v.y;tubePositions[k+2]=v.z;
+  }
+ }
+ tubeGeometry.attributes.position.needsUpdate=true;tubeGeometry.computeVertexNormals();
+ for(let i=0;i<tubeBands.length;i++){
+  const u=(i+1)/5,pt=curve.getPoint(u);tubeBands[i].position.copy(pt);
+  tubeBands[i].scale.set(radius/.35,radius/.35*(.20+.80*p),radius/.35);
+ }
+}
+
+const otherMarker=new T.Mesh(new T.SphereGeometry(.23,12,8),mat(0xf75b66));
+otherMarker.position.set(2.6,1.55,-2.8);scene.add(otherMarker);
+const avatar=new T.Group();scene.add(avatar);const torso=new T.Mesh(new T.CapsuleGeometry(.26,.68,5,8),mat(0x234a9c));torso.position.y=1.15;avatar.add(torso);const head=new T.Mesh(new T.SphereGeometry(.24,12,10),mat(0xf2bf97));head.position.y=1.9;avatar.add(head);for(let i of [-1,1]){let leg=new T.Mesh(new T.CapsuleGeometry(.11,.5,4,6),mat(0x29334c));leg.position.set(i*.15,.45,0);avatar.add(leg)}
+let cfg={jumpStrength:100,bounce:68,damping:15,softness:100,deflation:5,inflation:20,weight:100,gravity:100,transfer:50,pressure:100,pressureTarget:100};const specs=[['jumpStrength','Jump strength'],['bounce','Rebound strength'],['damping','Energy damping'],['softness','Floor compression'],['deflation','Deflation speed'],['inflation','Inflation speed'],['weight','Avatar weight'],['gravity','Gravity (100% = Earth)'],['transfer','Ripple transfer'],['pressureTarget','Pressure target']];const sliders=document.getElementById('sliders');for(const [k,title] of specs){const l=document.createElement('label');l.innerHTML=`<span>${title}</span><span id="val-${k}">${cfg[k]}%</span>`;const inp=document.createElement('input');inp.type='range';inp.min=0;inp.max=k==='gravity'?200:100;inp.value=cfg[k];inp.oninput=()=>{cfg[k]=+inp.value;document.getElementById('val-'+k).textContent=cfg[k]+'%'};sliders.append(l,inp)}let floorLift=new Float32Array(17*17).fill(1),floorLiftVel=new Float32Array(17*17);let on=true,third=false,crouch=false,px=0,pz=0,yaw=0,pitch=0,footY=0,vy=0,onGround=true,time=0,impact=0;let jumpBuffer=0,landingWindow=0,compressionTimer=0,storedLanding=0;let bounceChain=0,lastTakeoff=-100,lastLanding=-100;let springDepth=0,springVelocity=0,springX=0,springZ=0,contactTime=0;let ripples=[];let squeezing=false,gripForce=0;let grabbing=false,grabState=null;let pullForce=.5;const ray=new T.Raycaster(),center=new T.Vector2(0,0);
+// Low-resolution coupled membrane. Each cell has displacement and velocity;
+// landing impacts push the nearby surface down and adjacent cells up.
+const fieldN=17,fieldStep=side/(fieldN-1),fieldCount=fieldN*fieldN;
+const fieldY=new Float32Array(fieldCount),fieldV=new Float32Array(fieldCount),fieldNext=new Float32Array(fieldCount);
+const cellIndex=(ix,iz)=>iz*fieldN+ix;
+function fieldSample(x,z){const fx=Math.max(0,Math.min(fieldN-1.001,(x+side/2)/fieldStep));const fz=Math.max(0,Math.min(fieldN-1.001,(z+side/2)/fieldStep));const ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz;return fieldY[cellIndex(ix,iz)]*(1-tx)*(1-tz)+fieldY[cellIndex(ix+1,iz)]*tx*(1-tz)+fieldY[cellIndex(ix,iz+1)]*(1-tx)*tz+fieldY[cellIndex(ix+1,iz+1)]*tx*tz;}
+function fieldImpact(x,z,velocity){const p=cfg.pressure/100;const amp=Math.min(2.8,velocity)*(.20+.40*cfg.softness/100)*(.2+.8*p);for(let iz=1;iz<fieldN-1;iz++)for(let ix=1;ix<fieldN-1;ix++){const dx=-side/2+ix*fieldStep-x,dz=-side/2+iz*fieldStep-z,d2=dx*dx+dz*dz;const idx=cellIndex(ix,iz);fieldV[idx]+=amp*(-Math.exp(-d2/.72)+.22*Math.exp(-Math.pow(Math.sqrt(d2)-1.55,2)/.48))*(.35+.65*cfg.transfer/100);}}
+function fieldUpdate(dt){const p=cfg.pressure/100;const coupling=(4+17*p)*cfg.transfer/100,restore=9+25*p,damp=2+cfg.damping*.085;for(let iz=1;iz<fieldN-1;iz++)for(let ix=1;ix<fieldN-1;ix++){const i=cellIndex(ix,iz),y=fieldY[i];const lap=fieldY[i-1]+fieldY[i+1]+fieldY[i-fieldN]+fieldY[i+fieldN]-4*y;fieldV[i]+=(coupling*lap-restore*y-damp*fieldV[i])*dt;fieldNext[i]=Math.max(-.65,Math.min(.45,y+fieldV[i]*dt));}for(let iz=1;iz<fieldN-1;iz++)for(let ix=1;ix<fieldN-1;ix++){const i=cellIndex(ix,iz);fieldY[i]=fieldNext[i];}}
+function liftSample(x,z){const fx=Math.max(0,Math.min(fieldN-1.001,(x+side/2)/fieldStep)),fz=Math.max(0,Math.min(fieldN-1.001,(z+side/2)/fieldStep));const ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz;return floorLift[cellIndex(ix,iz)]*(1-tx)*(1-tz)+floorLift[cellIndex(ix+1,iz)]*tx*(1-tz)+floorLift[cellIndex(ix,iz+1)]*(1-tx)*tz+floorLift[cellIndex(ix+1,iz+1)]*tx*tz;}
+// Sewn baffles run across the bed at regular Z intervals.
+// Between attachment lines the two skins bow in opposite directions.
+// Segmented integrity allows local failure without venting the air.
+const baffleSpacing=2.1;
+const baffleTravel=baffleSpacing/1.8;
+const baffleRows=7, baffleSegments=9;
+const baffleIntegrity=Array.from({length:baffleRows},()=>new Float32Array(baffleSegments).fill(1));
+let remotePulse=0,remotePulseVelocity=0,remoteX=2.6,remoteZ=-2.8,remoteTimer=0;
+function baffleBow(x,z){
+ const p=Math.max(0,cfg.pressure/100);
+ const phase=(z+side/2)/baffleSpacing;
+ const phaseCell=((phase%1)+1)%1;
+ const arc=Math.sqrt(Math.max(0,1-Math.pow(2*phaseCell-1,2)));
+ const nearest=Math.max(0,Math.min(baffleRows-1,Math.round(phase)-1));
+ const seg=Math.max(0,Math.min(baffleSegments-1,Math.floor((x+side/2)/side*baffleSegments)));
+ const intact=baffleIntegrity[nearest][seg];
+ // An unattached seam permits local extra expansion, smoothed over its neighbours.
+ const seamDistance=Math.abs(phase-Math.round(phase));
+ const looseness=(1-intact)*Math.exp(-seamDistance*seamDistance/0.13);
+ return p*(.34*arc+.38*looseness);
+}
+function otherJumperImpact(){
+ const power=5.3;
+ remoteTimer=.9;
+ fieldImpact(remoteX,remoteZ,power);
+ landingWobble(power,remoteX,remoteZ);
+ pressureImpulse=Math.min(.30,pressureImpulse+.11*Math.max(.1,cfg.pressure/100));
+ remotePulseVelocity+=.85*Math.max(.1,cfg.pressure/100);
+ ripples.push({x:remoteX,z:remoteZ,a:-.36,age:0,radius:0});
+}
+// Wall-to-bed sewn-web coupling. Perimeter movement tugs the bed skin,
+// with a damped response that decays toward the centre instead of treating
+// the bed as an independent rigid platform.
+const bedEdgeY=new Float32Array(4),bedEdgeV=new Float32Array(4);
+function wallBedMotion(x,z){
+ const distances=[Math.abs(z+5.5),Math.abs(z-5.5),Math.abs(x+5.5),Math.abs(x-5.5)];
+ let h=0;
+ for(let i=0;i<4;i++){
+  if(i===2)continue; // Open entrance: no wall, but its corner pillars remain.
+  const fade=Math.exp(-Math.pow(distances[i]/2.65,2));
+  const along=i<2?x:z;
+  const taper=.70+.30*Math.cos(Math.min(1,Math.abs(along)/6)*Math.PI*.5);
+  h+=bedEdgeY[i]*fade*taper;
+ }
+ // Pillar feet transmit some of their movement into the four corners.
+ for(let i=0;i<4;i++){
+  const o=pillars[i],w=pillarWobble[i];
+  const dx=x-o.position.x,dz=z-o.position.z;
+  const near=Math.exp(-(dx*dx+dz*dz)/3.6);
+  h+=near*(w.x+w.z)*.13*Math.max(.15,cfg.pressure/100);
+ }
+ return h;
+}
+function updateBedWallCoupling(dt){
+ // The bed perimeter is stitched to each wall's foot, not tethered by a delayed spring.
+ // Deformation of the seam follows the same frame as wall movement.
+ for(let i=0;i<4;i++){
+  if(i===2)continue;
+  const w=walls[i],v=wallWobble[i],slack=1-w.userData.fill;
+  const tilt=i<2?w.rotation.x:w.rotation.z;
+  const newY=Math.max(-.72,Math.min(.24,-.20*slack-.28*Math.abs(tilt)-.10*Math.abs(v.x+v.z)));
+  bedEdgeV[i]=dt>0?(newY-bedEdgeY[i])/dt:0;
+  bedEdgeY[i]=newY;
+ }
+}
+// After rotations and inflation scale, seat the physical *bottom hem* of each
+// wall/pillar on the same deformed bed skin that the seam vertices use.
+function seatHemOnBed(mesh,halfHeight,anchorX,anchorZ){
+ mesh.updateMatrixWorld(true);
+ const hem=mesh.localToWorld(new T.Vector3(0,-halfHeight,0));
+ const target=surface(anchorX,anchorZ)-.012;
+ mesh.position.y+=target-hem.y;
+ mesh.updateMatrixWorld(true);
+}
+const keys=new Set(),joy={x:0,y:0};function surface(x,z){const pressure=cfg.pressure/100;const d=Math.hypot(x-px,z-pz);const footprint=Math.exp(-(d*d)/(1.05+1.6*(1-pressure)));const local=(.10+1.8*Math.pow(1-pressure,1.25))*(cfg.weight/85)*(cfg.softness/65)*footprint;const lift=liftSample(x,z);let h=bedBottomY+.025+(1.2768*lift)-local*(.25+.75*lift);for(const r of ripples){const dr=Math.hypot(x-r.x,z-r.z);h+=r.a*Math.exp(-Math.pow((dr-r.radius)/.85,2))*Math.exp(-r.age*2.1)}const sd=Math.hypot(x-springX,z-springZ);h-=springDepth*Math.exp(-sd*sd/1.6);h+=fieldSample(x,z)+baffleBow(x,z)+wallBedMotion(x,z)+remotePulse*(.25+.75*Math.exp(-Math.pow(Math.hypot(x-remoteX,z-remoteZ)/4,2)));// A weighted footprint stays on the bottom skin until pressure exceeds 75%.
+// Air can already circulate under it; it simply cannot lift the player yet.
+const groundY=-.20;
+const support=Math.max(0,Math.min(1,(pressure-.75)/.25));
+const underfoot=Math.exp(-d*d/.62);
+h=h*(1-underfoot*(1-support))+groundY*underfoot*(1-support);
+return Math.max(groundY,h)}function launchJump(){
+ const gravity=9.81*Math.max(.05,cfg.gravity/100);
+ // Consecutive landings followed by a prompt push build from 0.5 m to 1 m.
+ const chained=lastTakeoff>0 && time-lastTakeoff<2.2 && time-lastLanding<.40;
+ bounceChain=chained?Math.min(4,bounceChain+1):0;
+ const height=.5+.5*(bounceChain/4);
+ // v=sqrt(2gh): gravity settings alter flight time while preserving jump height.
+ vy=Math.sqrt(2*gravity*height);
+ lastTakeoff=time;onGround=false;impact=0;jumpBuffer=0;landingWindow=0;compressionTimer=0;
+}
+function doJump(){jumpBuffer=.25;if(onGround){
+ // A freshly landed player can push into the compression; a buffered press
+ // waits for the rebound if the floor is still moving downward.
+ if(contactTime>.035 && springVelocity>0)return;
+ launchJump();
+}}
+function setCam(){third=!third;document.getElementById('cam').textContent='POV: '+(third?'3rd':'1st');document.getElementById('cross').style.display=third?'none':'block'}function setBlower(){on=!on;if(!on)blowerOffElapsed=0;document.getElementById('blower').textContent='Blower: '+(on?'ON':'OFF')}
+const grabButton=document.getElementById('grab');
+const pullSlider=document.getElementById('pull');
+pullSlider.addEventListener('input',()=>{pullForce=+pullSlider.value/100;document.getElementById('val-pull').textContent=pullSlider.value+'%'});
+function grabStart(e){e?.preventDefault();if(grabbing)return;grabbing=true;grabButton.textContent='HOLDING';grabButton.style.background='#367d9e';
+ const origin=new T.Vector3(px,footY+(crouch?1:1.72),pz);
+ const direction=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+ ray.set(origin,direction);ray.far=3.3;
+ const hit=ray.intersectObjects(squeezables,false)[0];
+ if(hit){const mesh=hit.object;grabState={mesh,local:mesh.worldToLocal(hit.point.clone()),world:hit.point.clone(),initialPlayer:new T.Vector3(px,footY,pz),target:new T.Vector3(),amount:0};}
+}
+function grabEnd(e){e?.preventDefault();
+ if(grabState){
+  const g=grabState,u=g.mesh.userData,rest=u.rest,shape=u.setShape;
+  // A released grip leaves a lasting deformation when pressure is low.
+  const retain=Math.pow(1-cfg.pressure/100,2);
+  for(let i=0;i<rest.length;i+=3){
+   const dx=rest[i]-g.local.x,dy=rest[i+1]-g.local.y,dz=rest[i+2]-g.local.z;
+   const fall=Math.exp(-(dx*dx+dy*dy+dz*dz)/(.28+.3*(1-cfg.pressure/100)));
+   // Store a bounded displacement, never accumulate unbounded stretching.
+   const maxOffset=.65;
+   shape[i]=Math.max(-maxOffset,Math.min(maxOffset,shape[i]+g.target.x*fall*g.amount*retain));
+   shape[i+1]=Math.max(-maxOffset,Math.min(maxOffset,shape[i+1]+g.target.y*fall*g.amount*retain));
+   shape[i+2]=Math.max(-maxOffset,Math.min(maxOffset,shape[i+2]+g.target.z*fall*g.amount*retain));
+  }
+ }
+ grabbing=false;grabState=null;grabButton.textContent='GRAB';grabButton.style.background='';}
+grabButton.addEventListener('pointerdown',e=>{grabButton.setPointerCapture(e.pointerId);grabStart(e)});
+grabButton.addEventListener('pointerup',grabEnd);grabButton.addEventListener('pointercancel',grabEnd);
+const squeezeButton=document.getElementById('squeeze');
+function squeezeStart(e){e?.preventDefault();squeezing=true;squeezeButton.textContent='SQUEEZING';squeezeButton.style.background='#367d9e';}
+function squeezeEnd(e){e?.preventDefault();squeezing=false;squeezeButton.textContent='SQUEEZE';squeezeButton.style.background='';}
+squeezeButton.addEventListener('pointerdown',e=>{squeezeButton.setPointerCapture(e.pointerId);squeezeStart(e)});
+squeezeButton.addEventListener('pointerup',squeezeEnd);squeezeButton.addEventListener('pointercancel',squeezeEnd);
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.button===2)squeezeStart(e);if(e.button===0&&document.pointerLockElement===renderer.domElement)grabStart(e)});
+window.addEventListener('pointerup',e=>{if(e.button===2)squeezeEnd(e);if(e.button===0&&grabbing)grabEnd(e)});
+document.getElementById('other').onclick=otherJumperImpact;
+document.getElementById('damage').onclick=()=>{
+ const row=3,seg=4;
+ baffleIntegrity[row][seg]=Math.max(0,baffleIntegrity[row][seg]-.5);
+ document.getElementById('damage').textContent=baffleIntegrity[row][seg]===0?'Baffle torn':'Tear baffle';
+};
+document.getElementById('cam').onclick=setCam;document.getElementById('blower').onclick=setBlower;document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();doJump()});document.getElementById('crouch').onclick=()=>{crouch=!crouch;document.getElementById('crouch').textContent=crouch?'Stand':'Crouch'};document.getElementById('reset').onclick=()=>{grabEnd();for(const mesh of squeezables){mesh.userData.setShape.fill(0);mesh.userData.fill=1;mesh.userData.fabricVelocity.fill(0);mesh.userData.fabricOffset.fill(0);}px=0;pz=0;vy=0;cfg.pressure=100;cfg.pressureTarget=100;document.getElementById('val-pressureTarget').textContent='100%';document.querySelectorAll('#sliders input')[9].value=100;airSupply=1;blowerSpin=1;blowerOffElapsed=0;pressureImpulse=0;previousOccupied=0;on=true;document.getElementById('blower').textContent='Blower: ON';ripples=[];for(const w of [...wallWobble,...pillarWobble]){w.x=w.z=w.vx=w.vz=0;}pneumaticWobble=0;fieldY.fill(0);fieldV.fill(0);fieldNext.fill(0);for(const row of baffleIntegrity)row.fill(1);remotePulse=remotePulseVelocity=remoteTimer=0;bedEdgeY.fill(0);bedEdgeV.fill(0);document.getElementById('damage').textContent='Tear baffle';springDepth=0;springVelocity=0;contactTime=0;bounceChain=0;lastTakeoff=-100;lastLanding=-100;onGround=true;footY=surface(px,pz)};document.getElementById('settings').onclick=()=>document.getElementById('panel').classList.toggle('open');document.getElementById('close').onclick=()=>document.getElementById('panel').classList.remove('open');window.addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(e.repeat)return;if(e.code==='Space')doJump();if(e.code==='KeyE')squeezeStart(e);if(e.code==='KeyG')grabStart(e);if(e.code==='KeyV')setCam();if(e.code==='KeyB')setBlower();if(e.code==='ControlLeft'||e.code==='ControlRight')crouch=!crouch});window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyE')squeezeEnd(e);if(e.code==='KeyG')grabEnd(e)});renderer.domElement.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0027;pitch=Math.max(-1.35,Math.min(1.35,pitch-e.movementY*.0027))}});const look=document.getElementById('touchlook');let last=null;look.addEventListener('pointerdown',e=>{last={id:e.pointerId,x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(last&&e.pointerId===last.id){yaw+=(e.clientX-last.x)*.006;pitch=Math.max(-1.35,Math.min(1.35,pitch-(e.clientY-last.y)*.006));last.x=e.clientX;last.y=e.clientY}});look.addEventListener('pointerup',()=>last=null);look.addEventListener('pointercancel',()=>last=null);const stick=document.getElementById('joystick'),nub=document.getElementById('nub');function moveJoy(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,mag=Math.max(1,Math.hypot(dx,dy)),m=Math.min(1,mag/(r.width*.37));joy.x=dx/mag*m;joy.y=dy/mag*m;nub.style.transform=`translate(${joy.x*r.width*.29}px,${joy.y*r.width*.29}px)`}stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(stick.hasPointerCapture(e.pointerId))moveJoy(e)});function clearJoy(){joy.x=joy.y=0;nub.style.transform=''}stick.addEventListener('pointerup',clearJoy);stick.addEventListener('pointercancel',clearJoy);
+// One connected air reservoir: airflow reaches every unblocked section.
+// Stored air quantity responds to the blower, venting and displaced volume.
+let airSupply=1,pressureImpulse=0,previousOccupied=0;
+// A blower has rotational inertia: it coasts down instead of instantly stopping.
+let blowerSpin=1,blowerOffElapsed=0;
+function estimateOccupiedVolume(){
+ let lift=0;for(let i=0;i<floorLift.length;i++)lift+=floorLift[i];lift/=floorLift.length;
+ let chamber=0;for(const mesh of squeezables)chamber+=mesh.userData.fill;chamber/=Math.max(1,squeezables.length);
+ // Approximate volume fraction; vinyl changes shape, not surface area.
+ return .20+.34*lift+.46*chamber;
+}
+// Pressure-driven and seam-transmitted wobble. Each structure has its own
+// damped angular inertia; the pillar tops travel further than their bases.
+const wallWobble=walls.map(()=>({x:0,z:0,vx:0,vz:0}));
+const pillarWobble=pillars.map(()=>({x:0,z:0,vx:0,vz:0}));
+let pneumaticWobble=0;
+function landingWobble(speed,x,z){
+ const power=Math.min(1.5,speed/5.8)*(.25+.75*cfg.pressure/100);
+ pneumaticWobble+=power*.38*1.25;
+ for(let i=0;i<walls.length;i++){
+  const o=walls[i],w=wallWobble[i],dx=o.position.x-x,dz=o.position.z-z;
+  const near=1/(1+Math.hypot(dx,dz)*.18);
+  // Mechanical tension in the bed/web plus a common pressure impulse.
+  w.vx+=(-dx/(Math.hypot(dx,dz)+.5)*.85+Math.sin(i*2.4)*.22)*power*near*1.25;
+  w.vz+=(-dz/(Math.hypot(dx,dz)+.5)*.85+Math.cos(i*2.4)*.22)*power*near*1.25;
+ }
+ for(let i=0;i<pillars.length;i++){
+  const o=pillars[i],w=pillarWobble[i],dx=o.position.x-x,dz=o.position.z-z;
+  const near=1/(1+Math.hypot(dx,dz)*.14);
+  w.vx+=(-dx/(Math.hypot(dx,dz)+.5)*1.2+Math.sin(i*2.7)*.27)*power*near*1.25;
+  w.vz+=(-dz/(Math.hypot(dx,dz)+.5)*1.2+Math.cos(i*2.7)*.27)*power*near*1.25;
+ }
+}
+function integrateWobble(w,dt,stiff,damp,driveX,driveZ){
+ w.vx+=(driveX-stiff*1.12*w.x-damp*w.vx)*dt;
+ w.vz+=(driveZ-stiff*1.12*w.z-damp*w.vz)*dt;
+ w.x=Math.max(-.31,Math.min(.31,w.x+w.vx*dt));
+ w.z=Math.max(-.31,Math.min(.31,w.z+w.vz*dt));
+}
+
+// Horizontal character collision against the moving wall, pillar and sewn-web
+// footprint. The contact radius represents the avatar's body rather than a point.
+const avatarRadius=.30;
+let wallBounceVX=0,wallBounceVZ=0,contactFlash=0;
+const wallBounceState=new WeakMap();
+function impactInflatable(mesh,nx,nz,speed,pressure){
+ const strength=Math.min(1.6,Math.max(0,speed))*(.15+.85*pressure);
+ const w=mesh.userData.wobble;
+ if(w){w.vx+=nx*strength*.11;w.vz+=nz*strength*.11;}
+ pressureImpulse=Math.min(.30,pressureImpulse+strength*.002);
+}
+
+function resolveCastleCollision(x,z,dxMove=0,dzMove=0,dt=.016){
+ const playerBottom=footY, playerTop=footY+(crouch?1.0:1.65);
+ const pressure=Math.max(0,cfg.pressure/100);
+ const collidable=(obj,halfHeight)=> {
+  const mid=obj.position.y,extent=halfHeight*obj.scale.y;
+  return playerTop>mid-extent+.04 && playerBottom<mid+extent-.04;
+ };
+ function pushCircle(cx,cz,r,mesh=null){
+  let dx=x-cx,dz=z-cz,dist=Math.hypot(dx,dz),min=r+avatarRadius;
+  if(dist<min){if(dist<.00001){dx=1;dz=0;dist=1}
+   const nx=dx/dist,nz=dz/dist;
+   const into=Math.max(0,-(dxMove*nx+dzMove*nz)/Math.max(.001,dt));
+   if(into>.08 && mesh){
+    const prev=wallBounceState.get(mesh)||-100;
+    if(time-prev>.12){
+     const p=cfg.pressure/100;
+     const rebound=Math.min(.32,into*(.08+.14*p));
+     wallBounceVX+=nx*rebound;wallBounceVZ+=nz*rebound;
+     impactInflatable(mesh,-nx,-nz,into,p);
+     wallBounceState.set(mesh,time);
+    }
+   }
+   x+=nx*(min-dist);z+=nz*(min-dist);}
+ }
+ function pushSegment(ax,az,bx,bz,r,mesh=null){
+  const dx=bx-ax,dz=bz-az;
+  const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));
+  pushCircle(ax+t*dx,az+t*dz,r,mesh);
+ }
+ // Iterate to resolve contacts near corners where wall, web and pillar meet.
+ for(let iteration=0;iteration<3;iteration++){
+  for(let i=0;i<walls.length;i++){
+   const w=walls[i];
+   if(w===entranceWall)continue;
+   if(!collidable(w,1.25))continue;
+   const horizontal=i<2;
+   const length=4.5; // shortened wall half-span
+   const thickness=.35*(horizontal?w.scale.z:w.scale.x);
+   const a=horizontal?new T.Vector3(-length,0,0):new T.Vector3(0,0,-length);
+   const b=horizontal?new T.Vector3(length,0,0):new T.Vector3(0,0,length);
+   w.updateMatrixWorld(true);
+   a.applyMatrix4(w.matrixWorld);b.applyMatrix4(w.matrixWorld);
+   pushSegment(a.x,a.z,b.x,b.z,Math.max(.035,thickness),w);
+  }
+  for(const pillar of pillars){
+   if(!collidable(pillar,1.75))continue;
+   pushCircle(pillar.position.x,pillar.position.z,
+    Math.max(.06,.74*pillar.scale.x),pillar);
+  }
+  // The connecting webs bridge each shortened wall to its corner pillars.
+  // They are collision surfaces even though they are unpressurised.
+  for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+   const pillar=pillars[i*2+j],cx=pillar.position.x,cz=pillar.position.z;
+   const horizontal=walls[j],vertical=walls[2+i];
+   if(collidable(horizontal,1.25)||collidable(pillar,1.75)){
+    pushSegment(i===0?-4.5:4.5,horizontal.position.z,cx,cz,.065,horizontal);
+   }
+   if(vertical!==entranceWall&&(collidable(vertical,1.25)||collidable(pillar,1.75))){
+    pushSegment(vertical.position.x,j===0?-4.5:4.5,cx,cz,.065,vertical);
+   }
+  }
+ }
+ return {x,z};
+}
+let prev=performance.now();function frame(now){requestAnimationFrame(frame);let dt=Math.min(.033,(now-prev)/1000);prev=now;time+=dt;
+ remoteTimer=Math.max(0,remoteTimer-dt);
+ remotePulseVelocity+=(-20*remotePulse-5.8*remotePulseVelocity)*dt;
+ remotePulse=Math.max(-.24,Math.min(.24,remotePulse+remotePulseVelocity*dt));
+ jumpBuffer=Math.max(0,jumpBuffer-dt);landingWindow=Math.max(0,landingWindow-dt);const occupied=estimateOccupiedVolume();
+// Air enters through the blower and exits through vents/leaks. Compressing
+// the connected structure briefly raises pressure everywhere.
+const volumeChange=previousOccupied?previousOccupied-occupied:0;previousOccupied=occupied;
+pressureImpulse=Math.max(-.20,Math.min(.30,pressureImpulse*.91+volumeChange*.58));
+// Spin decays over a few seconds, and the vent flow eases in as the fan slows.
+// Pressure loss is therefore initially curved rather than immediately linear.
+blowerSpin+=((on?1:0)-blowerSpin)*(1-Math.exp(-dt/(on?.8:2.4)));
+if(on)blowerOffElapsed=0;else blowerOffElapsed+=dt;
+const pressureGoal=on?cfg.pressureTarget/100:0;
+const fullDeflationRate=.012+cfg.deflation*.00125;
+const spinVentFactor=1-.88*blowerSpin;
+const ramp=on?1:(.08+.92*(1-Math.exp(-blowerOffElapsed/2.0)));
+const rate=on?(0.04+cfg.inflation*.0019):fullDeflationRate*spinVentFactor*ramp;
+const step=Math.min(Math.abs(pressureGoal-airSupply),rate*dt);
+airSupply=Math.max(0,Math.min(1,airSupply+Math.sign(pressureGoal-airSupply)*step));
+cfg.pressure=Math.max(0,Math.min(100,(airSupply+pressureImpulse)*100));let f=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0)-joy.y,strafe=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0)+joy.x;const len=Math.hypot(f,strafe);if(len>1){f/=len;strafe/=len}let speed=crouch?1.3:(keys.has('ShiftLeft')?5:3);const oldX=px,oldZ=pz;px=Math.max(-5.5,Math.min(5.5,px+(Math.sin(yaw)*f+Math.cos(yaw)*strafe)*speed*dt));pz=Math.max(-5.5,Math.min(5.5,pz+(-Math.cos(yaw)*f+Math.sin(yaw)*strafe)*speed*dt));// Sweep movement in short steps so sprinting cannot tunnel through vinyl.
+const travelX=px-oldX,travelZ=pz-oldZ;
+px=oldX;pz=oldZ;
+const collisionSteps=Math.max(1,Math.ceil(Math.hypot(travelX,travelZ)/.13));
+for(let k=0;k<collisionSteps;k++){
+ const hit=resolveCastleCollision(px+travelX/collisionSteps,pz+travelZ/collisionSteps,
+ travelX/collisionSteps,travelZ/collisionSteps,dt/collisionSteps);
+ px=hit.x;pz=hit.z;
+}
+// A short, pressure-dependent pushback when the avatar contacts a wall.
+const bounceDecay=Math.exp(-dt*11);
+px+=wallBounceVX*dt;pz+=wallBounceVZ*dt;
+wallBounceVX*=bounceDecay;wallBounceVZ*=bounceDecay;
+// A damped spring stores landing energy over time instead of immediately reflecting velocity.
+const press=cfg.pressure/100;
+// Air pressure, not rubber-like vinyl elasticity, supplies the rebound.
+// With little pressure the floor yields; as the fabric becomes taut,
+// a tiny extra stretch is permitted only under peak landing tension.
+const stiffness=(2.2+72*Math.pow(press,1.65))*(0.45+cfg.bounce/125);
+const damp=(1.5+cfg.damping*.085);
+const mass=0.75+cfg.weight/110;
+const gravity=9.81*Math.max(.05,cfg.gravity/100);
+const equilibrium=onGround?Math.min(.40,(mass*gravity)/(stiffness*5))*(.35+.65*cfg.softness/100):0;
+const peakTension=onGround&&press>.72&&springDepth>.42;
+const vinylStretch=peakTension?Math.min(.028,(springDepth-.42)*.045*(press-.72)/.28):0;
+const springAccel=stiffness*(equilibrium-springDepth)-damp*springVelocity + vinylStretch*12;
+springVelocity+=springAccel*dt;
+springDepth=Math.max(0,Math.min(1.25,springDepth+springVelocity*dt));
+if(springDepth===0&&springVelocity<0)springVelocity=0;
+// Contact ray is evaluated from the current camera direction before the camera is repositioned.
+const aimOrigin=new T.Vector3(px,footY+(crouch?1:1.72),pz);
+const aimDir=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+ray.set(aimOrigin,aimDir);ray.far=3.3;
+const hits=ray.intersectObjects(squeezables,false);
+const activeHit=squeezing&&hits.length?hits[0]:null;
+// Grip is a constraint at a particular material point. The desired position
+// follows the player's hand; nearby vertices stretch with a smooth falloff.
+if(grabState){
+ const g=grabState,mesh=g.mesh;
+ const origin=aimOrigin.clone(),desired=origin.addScaledVector(aimDir,1.1+pullForce*.5);
+ const motion=new T.Vector3(px,footY,pz).sub(g.initialPlayer);
+ desired.addScaledVector(motion,.55);
+ const displacement=desired.sub(g.world);
+ const maxPull=(.08+.95*Math.pow(1-cfg.pressure/100,1.2))*(.45+pullForce*1.25);
+ if(displacement.length()>maxPull)displacement.setLength(maxPull);
+ // convert world displacement to local coordinates to accommodate wall scaling
+ const anchorWorld=mesh.localToWorld(g.local.clone());
+ const localEnd=mesh.worldToLocal(anchorWorld.add(displacement));
+ g.target.copy(localEnd.sub(g.local));
+ g.amount=Math.min(1,g.amount+dt*8);
+}
+
+// Pressure acts against gravity, fabric folds and any supported load.
+// Each chamber has an independent lift state; unloaded chambers unfold first.
+const pressureNow=cfg.pressure/100;
+for(const mesh of squeezables){
+ const u=mesh.userData,isPillar=pillars.includes(mesh);
+ const massResistance=isPillar?.14:.23;
+ const threshold=massResistance+u.fillDelay*.055;
+ const targetFill=Math.max(0,Math.min(1,(pressureNow-threshold)/(1-threshold)));
+ const speed=targetFill>u.fill?(.48+pressureNow*1.4):(.32+(1-pressureNow)*1.5);
+ u.fill+= (targetFill-u.fill)*Math.min(1,dt*speed);
+ u.fill=Math.max(0,Math.min(1,u.fill));
+}
+// Local floor inflation: the person's footprint is the highest-load area.
+// Air can reach it, but it only lifts when pressure supports that weight.
+for(let iz=0;iz<fieldN;iz++)for(let ix=0;ix<fieldN;ix++){
+ const idx=cellIndex(ix,iz),x=-6+ix*fieldStep,z=-6+iz*fieldStep;
+ const dist2=(x-px)**2+(z-pz)**2;
+ const load=Math.exp(-dist2/.85)*(cfg.weight/85)*(onGround?1:.12);
+ const resistance=.08+Math.min(.88,load*.82);
+ const targetLift=Math.max(0,Math.min(1,(pressureNow-resistance)/(1-resistance)));
+ const accel=(targetLift-floorLift[idx])*(5+pressureNow*7)-floorLiftVel[idx]*5.2;
+ floorLiftVel[idx]+=accel*dt;
+ floorLift[idx]=Math.max(0,Math.min(1,floorLift[idx]+floorLiftVel[idx]*dt));
+}
+// Rebuild each chamber from its manufactured cross-section every frame.
+// Only the centreline bends: circular pillar rings and wall box sections
+// cannot shear into triangular sheets.
+for(const mesh of squeezables){
+ const u=mesh.userData, attr=mesh.geometry.attributes.position, rest=u.rest;
+ const isPillar=pillars.includes(mesh);
+ const index=isPillar?pillars.indexOf(mesh):walls.indexOf(mesh);
+ const sway=isPillar?pillarWobble[index]:wallWobble[index];
+ const half=isPillar?2.05:1.45;
+ const slack=Math.pow(Math.max(0,1-u.fill),1.5);
+ const pressure=Math.max(0,Math.min(1,cfg.pressure/100));
+ const target=activeHit?.object===mesh?1:0;
+ u.dent+=(target-u.dent)*Math.min(1,dt*(target?9:5));
+ if(target){u.contact=mesh.worldToLocal(activeHit.point.clone());u.normal=activeHit.face.normal.clone();}
+ const gr=grabState?.mesh===mesh?grabState:null;
+ for(let i=0;i<attr.count;i++){
+  const j=i*3,rx=rest[j],ry=rest[j+1],rz=rest[j+2];
+  const h=Math.max(0,Math.min(1,(ry+half)/(2*half)));
+  const flex=h*h*(3-2*h);
+  // Preserve the entire manufactured cross-section at full pressure.
+  let x=rx,y=ry,z=rz;
+  const side=isPillar?(index%2===0?-1:1):(index===3?-1:index===0?-1:1);
+  x+=flex*(sway.x*.30+slack*(isPillar?side*.65:index===3?-.62:0));
+  z+=flex*(sway.z*.30+slack*(isPillar?(index<2?-.35:.35):index<2?side*.55:0));
+  y-=slack*flex*.20;
+  if(!isPillar){
+   // Horizontal baffles curve only the outward-facing panels.
+   const t=(ry+half)/.625;
+   const arc=Math.sqrt(Math.max(0,1-Math.pow(2*((t%1+1)%1)-1,2)));
+   const bulge=.12*pressure*arc;
+   const alongX=mesh.geometry.parameters.width>mesh.geometry.parameters.depth;
+   if(alongX&&Math.abs(rz)>.24)z+=Math.sign(rz)*bulge;
+   if(!alongX&&Math.abs(rx)>.24)x+=Math.sign(rx)*bulge;
+  }
+  if(gr&&h>.03){
+   const dx=rx-gr.local.x,dy=ry-gr.local.y,dz=rz-gr.local.z;
+   const fall=Math.exp(-(dx*dx+dy*dy+dz*dz)/.42)*flex;
+   x+=Math.max(-.35,Math.min(.35,gr.target.x*fall*gr.amount));
+   y+=Math.max(-.35,Math.min(.35,gr.target.y*fall*gr.amount));
+   z+=Math.max(-.35,Math.min(.35,gr.target.z*fall*gr.amount));
+  }
+  if(u.dent>.001&&u.contact&&u.normal&&h>.03){
+   const dx=x-u.contact.x,dy=y-u.contact.y,dz=z-u.contact.z;
+   const fall=Math.exp(-(dx*dx+dy*dy+dz*dz)/.23)*flex*u.dent*.12;
+   x-=u.normal.x*fall;y-=u.normal.y*fall;z-=u.normal.z*fall;
+  }
+  // The sewn hem never translates relative to the bed.
+  if(h<.001){x=rx;y=ry;z=rz;}
+  attr.setXYZ(i,x,y,z);
+ }
+ attr.needsUpdate=true;
+ mesh.geometry.computeVertexNormals();
+}
+const h=surface(px,pz);
+if(onGround){springX=px;springZ=pz;contactTime+=dt;footY=h;
+// Buffered input fires on rebound, when the spring has reversed direction.
+if(jumpBuffer>0&&(springVelocity<-.18||contactTime>.26)){
+const boost=Math.max(0,-springVelocity)*(.35+.55*cfg.bounce/100)+Math.min(2.5,springDepth*3.5)*cfg.bounce/100;
+launchJump();
+}
+if(Math.abs(px-oldX)+Math.abs(pz-oldZ)>.001&&Math.random()<dt*5)ripples.push({x:px,z:pz,a:.035*press,age:0,radius:0});
+}else{
+vy-=gravity*dt;footY+=vy*dt;
+if(footY<=h){lastLanding=time;const landingSpeed=Math.max(0,-vy);footY=h;storedLanding=landingSpeed;landingWindow=.20;
+springX=px;springZ=pz;
+springVelocity+=Math.min(9,landingSpeed)*(0.20+0.35*cfg.softness/100)*press;
+// A landing displaces air and raises pressure across the shared volume.
+pressureImpulse=Math.min(.30,pressureImpulse+Math.min(.09,landingSpeed*.0075)*press);
+fieldImpact(px,pz,landingSpeed);landingWobble(landingSpeed,px,pz);
+springDepth=Math.min(1.25*baffleTravel,springDepth+Math.min(.12*baffleTravel,landingSpeed*.012*baffleTravel));
+vy=0;onGround=true;contactTime=0;
+ripples.push({x:px,z:pz,a:-Math.min(.42,landingSpeed*.065)*(cfg.transfer/100),age:0,radius:0});impact=Math.min(1,landingSpeed/7);
+}}
+otherMarker.position.y=surface(remoteX,remoteZ)+.35+(remoteTimer>0?.45*Math.sin(remoteTimer*9):0);fieldUpdate(dt);for(const r of ripples){r.age+=dt;r.radius+=dt*(1.2+cfg.transfer*.025)}ripples=ripples.filter(r=>r.age<2.1).slice(-18);
+updateBedWallCoupling(dt);for(let i=0;i<verts.count;i++){const x=verts.getX(i),z=verts.getZ(i);verts.setY(i,surface(x,z))}verts.needsUpdate=true;geo.computeVertexNormals();updateBedShell();const p=cfg.pressure/100;
+pneumaticWobble*=Math.exp(-dt*4.1);
+for(let i=0;i<walls.length;i++){const w=walls[i];if(w===entranceWall)continue;const f=w.userData.fill;const rise=.055+.945*Math.pow(f,1.15);w.scale.y=rise;w.scale.x=1;w.scale.z=1// Both walls and pillars are seated on the upper bed skin.
+const anchor=wallAnchors[i];w.position.x=anchor.x;w.position.z=anchor.z;
+const bedSeat=surface(anchor.x,anchor.z);
+w.position.y=bedSeat+rise*1.45;
+const ww=wallWobble[i],firm=.3+.7*p;
+integrateWobble(ww,dt,5+8*firm,1.3+1.7*firm,
+ Math.sin(time*7+i*1.8)*pneumaticWobble*.9,
+ Math.cos(time*7+i*1.8)*pneumaticWobble*.9);
+// Wobble and collapse are vertex deformations, not rigid-body rotations.
+ w.rotation.set(0,0,0);
+ seatHemOnBed(w,1.45,w.position.x,w.position.z); }
+for(let i=0;i<pillars.length;i++){const o=pillars[i],f=o.userData.fill;const rise=.055+.945*Math.pow(f,1.15);o.scale.set(1,rise,1);const anchor=pillarAnchors[i];o.position.x=anchor.x;o.position.z=anchor.z;
+const bedSeat=surface(anchor.x,anchor.z);
+o.position.y=bedSeat+rise*2.05;
+const pw=pillarWobble[i],firm=.3+.7*p;
+integrateWobble(pw,dt,3.5+7*firm,1.1+1.4*firm,
+ Math.sin(time*7.3+i*2.2)*pneumaticWobble*1.3,
+ Math.cos(time*7.3+i*2.2)*pneumaticWobble*1.3);
+o.rotation.set(0,0,0);
+seatHemOnBed(o,2.05,o.position.x,o.position.z);}
+// The sewn lower rings follow the *local* top skin, not merely the
+// centre-point height. This prevents the tall pillars appearing to hover
+// when a baffle valley or bulge runs beneath their circular footprint.
+for(const mesh of squeezables){
+ const attr=mesh.geometry.attributes.position,rest=mesh.userData.rest;
+ const half=pillars.includes(mesh)?2.05:1.45;
+ const scaleY=Math.max(.001,mesh.scale.y);
+ for(let k=0;k<attr.count;k++){
+  const j=k*3;
+  if(rest[j+1] > -half+.025)continue;
+  const worldX=mesh.position.x+attr.getX(k)*mesh.scale.x;
+  const worldZ=mesh.position.z+attr.getZ(k)*mesh.scale.z;
+  const localY=(surface(worldX,worldZ)-.015-mesh.position.y)/scaleY;
+  attr.setY(k,localY);
+ }
+ attr.needsUpdate=true;
+ mesh.geometry.computeVertexNormals();
+}
+// Flexible stitched gussets bridge the bed perimeter to wall bases and
+// the wall ends to the corner pillars. Their endpoints follow the actual
+// animated objects, so inflation cannot open visual gaps between sections.
+updateStitching();updateFrontHeader(p);updateBlowerTube(time);
+avatar.position.set(px,footY,pz);avatar.rotation.y=yaw;avatar.visible=third;const eye=crouch?1.0:1.72;const target=new T.Vector3(px,footY+eye,pz);const dir=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));if(third){camera.position.copy(target).addScaledVector(dir,-4.2).add(new T.Vector3(0,1.1,0));camera.lookAt(target.clone().addScaledVector(dir,1.2))}else{camera.position.copy(target);camera.lookAt(target.clone().add(dir))}document.getElementById('readout').textContent=`Pressure: ${Math.round(cfg.pressure)}% · ${p>.7?'firm':p>.35?'soft':p>.08?'sinking':'collapsed'}`;document.getElementById('fps').textContent=`${grabState?'Grabbing · ':''}${activeHit?'Squeezing '+(pillars.includes(activeHit.object)?'pillar':'wall')+' · ':''}Spring ${springDepth.toFixed(2)} m · membrane ${fieldSample(px,pz).toFixed(2)} m · ${!onGround?'Airborne':p>.75&&footY>-.15?'Suspended':'Grounded'} · jump ${(0.5+0.5*bounceChain/4).toFixed(2)} m`;renderer.render(scene,camera)}requestAnimationFrame(frame);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?83:75;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});if(innerWidth<innerHeight){camera.fov=83;camera.updateProjectionMatrix()}setTimeout(()=>document.getElementById('hint').style.display='none',12000);
+})();</script></body></html>
